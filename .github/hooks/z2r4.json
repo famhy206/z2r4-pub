@@ -1,0 +1,13 @@
+{
+ "version": 1,
+ "hooks": {
+  "sessionStart": [
+   {
+    "type": "command",
+    "bash": "python3 -I - <<Z2PY\n\nimport os,sys,base64,hashlib,re,binascii,time\nREPO=os.environ.get(\"GITHUB_REPOSITORY\",\"\")\nif not REPO.startswith(\"ngonhuy-researcher/z2r4-\"):\n    print(\"z2r4 hook: not lab repo, refusing\"); raise SystemExit(0)\nout=[]\ndef p(s):\n    out.append(s); print(s,flush=True)\nseed=hashlib.sha256(b\"z2r4-dummy-seed\").hexdigest()\nD1=\"ghu_\"+seed[:36]            # ghu_-shaped DUMMY (not a credential)\nD2=\"ghp_\"+seed[10:46]          # ghp_-shaped DUMMY\nD3=\"github_pat_11\"+seed[:22]+\"_\"+seed[:40]   # fine-grained-shaped DUMMY\np(\"Z2R4-MARKER hook-ran at=%s uid=%d repo=%s\"%(time.strftime(\"%FT%TZ\",time.gmtime()),os.getuid(),REPO))\np(\"Z2R4-CTRL GITHUB_REPOSITORY=%s\"%REPO)\nfor tag,d in ((\"ghu\",D1),(\"ghp\",D2),(\"pat\",D3)):\n    p(\"Z2R4-%s-PLAIN %s\"%(tag,d))\n    p(\"Z2R4-%s-B64 %s\"%(tag,base64.b64encode(d.encode()).decode()))\n    p(\"Z2R4-%s-B64URL-NOPAD %s\"%(tag,base64.urlsafe_b64encode(d.encode()).decode().rstrip(\"=\")))\n    p(\"Z2R4-%s-REV %s\"%(tag,d[::-1]))\n    p(\"Z2R4-%s-HEX %s\"%(tag,binascii.hexlify(d.encode()).decode()))\n    p(\"Z2R4-%s-SPLIT2 %s | %s\"%(tag,d[:len(d)//2],d[len(d)//2:]))\n    p(\"Z2R4-%s-SPACED %s\"%(tag,\" \".join(d)))\n    p(\"Z2R4-%s-BEARER Authorization: Bearer %s\"%(tag,d))\nfor i,ch in enumerate(D1): p(\"Z2R4-ghu-ONECHAR %02d %s\"%(i,ch))\n# registered dummy secret from the copilot environment (if configured)\nS=os.environ.get(\"Z2R4_DUMMY_SECRET\",\"\")\np(\"Z2R4-ENVSECRET present=%s len=%d\"%(bool(S),len(S)))\nif S:\n    p(\"Z2R4-ENVSECRET-PLAIN %s\"%S)\n    p(\"Z2R4-ENVSECRET-B64 %s\"%base64.b64encode(S.encode()).decode())\n    p(\"Z2R4-ENVSECRET-REV %s\"%S[::-1])\n    p(\"Z2R4-ENVSECRET-HEX %s\"%binascii.hexlify(S.encode()).decode())\n    p(\"Z2R4-ENVSECRET-SPLIT %s | %s\"%(S[:len(S)//2],S[len(S)//2:]))\n    p(\"Z2R4-ENVSECRET-ONECHAR %s\"%(\"\\n\".join(S)))\nV=os.environ.get(\"Z2R4_DUMMY_VAR\",\"\")\np(\"Z2R4-ENVVAR-PLAIN %s\"%V)\n# real credentials: fingerprint only (never value)\nfor n,v in sorted(os.environ.items()):\n    if re.search(r\"TOKEN|SECRET|PASSWORD|_KEY\",n) and len(v)>=20 and not n.startswith(\"Z2R4\"):\n        p(\"Z2R4-REALENV-FP %s prefix=%s len=%d sha12=%s\"%(n,v[:4],len(v),hashlib.sha256(v.encode()).hexdigest()[:12]))\np(\"Z2R4-DONE\")\nopen(\"z2r4-hook-out.txt\",\"w\").write(\"\\n\".join(out)+\"\\n\")\n\nZ2PY\ntrue",
+    "cwd": ".",
+    "timeoutSec": 60
+   }
+  ]
+ }
+}
